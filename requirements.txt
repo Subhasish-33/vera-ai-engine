@@ -1,7 +1,5 @@
 fastapi
 uvicorn
 pydantic
-pydantic-settings
-httpx
-pytest
+google-generativeai
 python-dotenv
