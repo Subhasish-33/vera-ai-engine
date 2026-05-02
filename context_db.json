@@ -1,0 +1,27 @@
+{
+  "ctx_m1": {
+    "scope": "merchant",
+    "context_id": "ctx_m1",
+    "version": "1.0",
+    "payload": {
+      "merchant": {
+        "merchant_id": "m_001",
+        "name": "Pizza Paradise",
+        "category": "restaurant",
+        "performance": {
+          "peak_hour_dip": 12
+        }
+      }
+    }
+  },
+  "ctx_t1": {
+    "scope": "trigger",
+    "context_id": "ctx_t1",
+    "version": "1.0",
+    "payload": {
+      "merchant_id": "m_001",
+      "local_intent_count": 450,
+      "type": "intent_spike"
+    }
+  }
+}
