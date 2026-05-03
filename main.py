@@ -257,21 +257,29 @@ async def root():
         </div>
         
         <script>
+            let lastData = "";
             async function updateFeed() {
-                const res = await fetch('/v1/dashboard/stats');
-                const data = await res.json();
-                const feed = document.getElementById('feed');
-                if (data.length > 0) {
-                    feed.innerHTML = data.reverse().map(tick => `
-                        <div class="feed-item ${tick.suppressed ? 'suppressed' : ''}">
-                            <div class="meta">
-                                <span>${tick.merchant.toUpperCase()} • ${tick.vertical.toUpperCase()}</span>
-                                <span>${tick.time} ${tick.suppressed ? '[SUPPRESSED]' : ''}</span>
+                try {
+                    const res = await fetch('/v1/dashboard/stats');
+                    const data = await res.json();
+                    const dataString = JSON.stringify(data);
+                    
+                    if (dataString === lastData) return;
+                    lastData = dataString;
+
+                    const feed = document.getElementById('feed');
+                    if (data.length > 0) {
+                        feed.innerHTML = data.reverse().map((tick, index) => `
+                            <div class="feed-item ${tick.suppressed ? 'suppressed' : ''}" style="animation-delay: ${index * 0.1}s">
+                                <div class="meta">
+                                    <span>${tick.merchant.toUpperCase()} • ${tick.vertical.toUpperCase()}</span>
+                                    <span>${tick.time} ${tick.suppressed ? '[SUPPRESSED]' : ''}</span>
+                                </div>
+                                <div class="msg">${tick.message}</div>
                             </div>
-                            <div class="msg">${tick.message}</div>
-                        </div>
-                    `).join('');
-                }
+                        `).join('');
+                    }
+                } catch (e) { console.error("Update failed", e); }
             }
             setInterval(updateFeed, 2000);
             updateFeed();
