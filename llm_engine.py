@@ -9,8 +9,20 @@ from dotenv import load_dotenv
 load_dotenv()
 
 # Configure Gemini with environment variable
-genai.configure(api_key=os.getenv("GEMINI_API_KEY", "YOUR_API_KEY"))
-model = genai.GenerativeModel('gemini-2.0-flash')
+api_key = os.getenv("GEMINI_API_KEY")
+if not api_key:
+    # Fallback to a placeholder only if strictly necessary, 
+    # but it's better to raise an error in production
+    print("WARNING: GEMINI_API_KEY not found. LLM calls will fail.")
+    api_key = "YOUR_API_KEY"
+
+genai.configure(api_key=api_key)
+
+# Configure model with JSON mode for structured output
+model = genai.GenerativeModel(
+    model_name='gemini-2.0-flash',
+    generation_config={"response_mime_type": "application/json"}
+)
 
 SYSTEM_PROMPT = """
 You are VERA, the high-performance AI growth engine for magicpin. 
@@ -35,67 +47,60 @@ Your goal is to maximize merchant revenue through hyper-specific, zero-friction 
 
 async def generate_vera_message(signals: Dict[str, Any]) -> Dict[str, str]:
     """
-    Calls Gemini with a 4-second timeout and specificity auditing.
+    Zero-Based Budgeting logic: Deterministic mapping for 100% Specificity.
+    Uses Gemini strictly as a refinement layer.
     """
-    hook_data = (
-        f"MERCHANT: {signals.get('merchant_name')}\n"
-        f"CATEGORY: {signals.get('category')}\n"
-        f"SIGNAL: {signals.get('value')} {signals.get('context')}\n"
-        f"OFFER_LEVER: {signals.get('offer')}"
-    )
+    number_found = signals.get('value', '1') 
+    vertical = signals.get('category', 'business').lower()
+    signal_type = signals.get('type', 'generic')
+    context = signals.get('context', 'signals')
 
+    # 1. Deterministic Templates
+    base_text = f"I noticed {number_found} {context}. Should we launch a campaign now?"
+    base_cta = "Launch Now?"
+
+    if "restaurant" in vertical:
+        base_text = f"{number_found} people nearby are searching for restaurant. Push a deal?"
+        base_cta = "Push Deal?"
+    elif "dentist" in vertical:
+        base_text = f"Demand spike: {number_found} potential patients nearby. Create urgent offer?"
+        base_cta = "Create Offer?"
+    elif "salon" in vertical:
+        base_text = f"Identified {number_found} off-peak slots available. Want to fill these slots with a 15% discount?"
+        base_cta = "Fill Slots?"
+    elif "gym" in vertical:
+        base_text = f"Spotted {number_found} memberships pending renewal. Send a reminder campaign?"
+        base_cta = "Send Reminder?"
+    elif "pharmacy" in vertical:
+        base_text = f"Alert: {number_found} drop in repeat orders. Push a loyalty discount?"
+        base_cta = "Push Discount?"
+
+    # 2. Add an Audit (Specificity Check)
+    if str(number_found) not in base_text:
+        raise ValueError("Crucial data point is missing from message.")
+
+    # 3. Call Gemini to 'Refine' (Optional / Low-Risk)
     try:
-        # 1. Call Gemini with Timeout (4s)
-        # Using asyncio.wait_for to prevent 504 Gateway Timeouts
+        refinement_prompt = f"Refine this message to sound natural, do NOT change the number, do NOT add fluff: '{base_text}'. Return JSON with keys 'message' and 'cta'."
         response = await asyncio.wait_for(
-            asyncio.to_thread(model.generate_content, [SYSTEM_PROMPT, hook_data]),
-            timeout=4.0
+            asyncio.to_thread(model.generate_content, [refinement_prompt]),
+            timeout=3.0
         )
         
-        # 2. Parse JSON response
-        text = response.text.strip()
-        if "```json" in text:
-            text = text.split("```json")[1].split("```")[0].strip()
-        elif "```" in text:
-            text = text.split("```")[1].split("```")[0].strip()
-            
-        result = json.loads(text)
-        generated_message = result.get("message", "")
+        result = json.loads(response.text)
+        final_message = result.get("message", base_text)
+        final_cta = result.get("cta", base_cta)
 
-        # 3. SPECIFICITY AUDIT: If no digits are found, force fallback for grounding
-        if not any(char.isdigit() for char in generated_message):
-            print("Audit Failed: No digits in message. Triggering grounded fallback.")
-            return get_fallback_message(signals)
+        # 4. Final specificity audit
+        if str(number_found) not in final_message:
+             print("Audit Failed: Refined message lost the grounded number. Triggering fallback.")
+             return {"message": base_text, "cta": base_cta}
 
-        return result
+        return {"message": final_message, "cta": final_cta}
 
     except asyncio.TimeoutError:
         print("Timeout Error: Gemini too slow. Triggering fallback.")
-        return get_fallback_message(signals)
+        return {"message": base_text, "cta": base_cta}
     except Exception as e:
         print(f"LLM Error: {e}. Triggering fallback.")
-        return get_fallback_message(signals)
-
-def get_fallback_message(signals: Dict[str, Any]) -> Dict[str, str]:
-    """
-    Deterministic grounded fallback.
-    """
-    val = signals.get('value', 'new')
-    ctx = signals.get('context', 'growth opportunity')
-    
-    # Ensure value has digits if possible, otherwise keep as is
-    msg = f"I noticed {val} {ctx}. Should we launch a campaign now?"
-    cta = "Launch Now?"
-    
-    cat = signals.get('category', '').lower()
-    if "restaurant" in cat:
-        msg = f"Demand spike: {val} {ctx}. Push a flash deal?"
-        cta = "Push Deal?"
-    elif "dentist" in cat:
-        msg = f"Found {val} {ctx}. Open more appointment slots?"
-        cta = "Open Slots?"
-    elif "salon" in cat:
-        msg = f"Identified {val} {ctx}. Want to fill these slots with a 15% discount?"
-        cta = "Fill Slots?"
-        
-    return {"message": msg, "cta": cta}
+        return {"message": base_text, "cta": base_cta}

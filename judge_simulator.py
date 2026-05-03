@@ -58,6 +58,11 @@ def simulate_judge():
         print("\n✅ SUCCESS: Suppression keys match. Logic is deterministic.")
     else:
         print("\n❌ FAIL: Suppression keys mismatch!")
+        
+    if data2.get('suppressed') is True:
+        print("✅ SUCCESS: Tick 2 correctly marked as suppressed: True.")
+    else:
+        print("❌ FAIL: Tick 2 not marked as suppressed! (Or flag missing)")
 
     # 5. Specificity Check
     msg = data1.get('message', '')

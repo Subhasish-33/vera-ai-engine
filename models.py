@@ -34,6 +34,7 @@ class VeraResponse(BaseModel):
     send_as: str = Field("Vera", description="Bot identity.")
     suppression_key: str = Field(..., description="Deterministic key to prevent spam.")
     rationale: str = Field(..., description="The 'why' for the judge.")
+    suppressed: Optional[bool] = Field(False, description="Suppression flag for judge.")
 
 class ReplyRequest(BaseModel):
     merchant_id: str

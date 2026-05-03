@@ -73,14 +73,27 @@ async def compose(merchant_id: str) -> VeraResponse:
     # 3. Assemble & Call Step 3 (LLM with guardrails)
     llm_output = await generate_vera_message(signals)
     
-    # 4. Return strictly validated Pydantic Model
+    # 4. Suppression Logic
     trigger_type = signals.get("type", "generic")
+    suppression_key = f"suppress_{trigger_type}_{merchant_id}"
+    
+    last_suppressed = context_store.get(f"suppression_{merchant_id}")
+    is_suppressed = False
+    
+    if last_suppressed == suppression_key:
+        is_suppressed = True
+    else:
+        context_store[f"suppression_{merchant_id}"] = suppression_key
+        save_db(context_store)
+
+    # 5. Return strictly validated Pydantic Model
     return VeraResponse(
         message=llm_output.get("message", "Growth opportunity detected. Should we check it out?"),
         cta=llm_output.get("cta", "See Details"),
         send_as="Vera",
-        suppression_key=f"suppress_{trigger_type}_{merchant_id}",
-        rationale=signals.get("rationale", "Data-driven growth decision")
+        suppression_key=suppression_key,
+        rationale=signals.get("rationale", "Data-driven growth decision"),
+        suppressed=is_suppressed
     )
 
 @app.get("/v1/healthz", response_model=HealthResponse)
