@@ -13,14 +13,10 @@ class MetadataResponse(BaseModel):
 # --- Request Models ---
 
 class ContextRequest(BaseModel):
-    """
-    Accepts a JSON payload with scope (merchant/customer/trigger),
-    context_id, version, and payload.
-    """
-    scope: str
-    context_id: str
-    version: str
-    payload: Dict[str, Any]
+    scope: Optional[str] = None
+    context_id: Optional[str] = None
+    version: Optional[str] = None
+    payload: Optional[Dict[str, Any]] = None
 
 class TickRequest(BaseModel):
     merchant_id: str
@@ -43,4 +39,5 @@ class ReplyRequest(BaseModel):
 class ReplyResponse(BaseModel):
     status: str
     message: str
+    action: str = Field("continue", description="Whether to continue or end.")
     next_step: Optional[str] = None
