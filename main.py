@@ -96,6 +96,10 @@ async def compose(merchant_id: str) -> VeraResponse:
         suppressed=is_suppressed
     )
 
+@app.get("/")
+async def root():
+    return {"message": "Vera AI Engine is running. See /docs for API documentation."}
+
 @app.get("/v1/healthz", response_model=HealthResponse)
 async def healthz():
     """
