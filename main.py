@@ -158,6 +158,21 @@ async def root():
                 align-items: center;
                 gap: 10px;
             }
+            .btn-docs {
+                background: var(--glass);
+                color: var(--text);
+                text-decoration: none;
+                padding: 10px 20px;
+                border-radius: 12px;
+                font-size: 14px;
+                font-weight: 600;
+                border: 1px solid var(--glass);
+                transition: all 0.3s ease;
+            }
+            .btn-docs:hover {
+                background: var(--accent);
+                color: #000;
+            }
             .logo .dot {
                 width: 12px;
                 height: 12px;
@@ -209,7 +224,10 @@ async def root():
         <div class="container">
             <header>
                 <div class="logo"><div class="dot"></div> VERA PULSE</div>
-                <div style="font-size: 12px; color: var(--text-dim)">SYSTEM STATUS: <span style="color: var(--accent)">OPTIMIZED</span></div>
+                <div style="display: flex; gap: 15px; align-items: center;">
+                    <a href="/docs" class="btn-docs">Open API Console</a>
+                    <div style="font-size: 12px; color: var(--text-dim)">STATUS: <span style="color: var(--accent)">OPTIMIZED</span></div>
+                </div>
             </header>
             
             <div class="grid">
@@ -217,8 +235,8 @@ async def root():
                     <h2>Live Intelligence Feed</h2>
                     <div id="feed">
                         <div class="feed-item">
-                            <div class="meta"><span>SYSTEM</span><span>INITIALIZED</span></div>
-                            <div class="msg">Vera engine is active and monitoring merchant signals...</div>
+                            <div class="meta"><span>SYSTEM</span><span>READY</span></div>
+                            <div class="msg">Waiting for judge to fire signals... Run judge_simulator.py to see live data.</div>
                         </div>
                     </div>
                 </div>
